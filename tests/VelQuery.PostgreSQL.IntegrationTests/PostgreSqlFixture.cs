@@ -87,7 +87,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     // Idempotent so an external server can be reused across runs.
     private const string Schema = """
-        DROP TABLE IF EXISTS rows100, rows100k, types, victims CASCADE;
+        DROP TABLE IF EXISTS rows100, rows100k, types, victims, order_lines CASCADE;
         DROP PROCEDURE IF EXISTS double_it(int);
         DROP PROCEDURE IF EXISTS insert_victim(int, text);
 
@@ -107,6 +107,10 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
              '2026-10-11 08:30:15.123456', '2026-10-11 08:30:15.123456+05:30', '2026-10-11', '13:45:07.5',
              '\x00ff10'),
             (2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+
+        -- PostgreSQL naming convention: snake_case columns mapped to PascalCase members.
+        CREATE TABLE order_lines (order_id bigint PRIMARY KEY, customer_name text NOT NULL, placed_at timestamptz NOT NULL, total_amount numeric(12, 2) NULL);
+        INSERT INTO order_lines VALUES (1, 'alice', '2026-12-01 10:00:00+00', 12.50), (2, 'bob', '2026-12-02 11:30:00+00', NULL);
 
         CREATE TABLE victims (id int PRIMARY KEY, name text NOT NULL);
         INSERT INTO victims VALUES (1, 'alice'), (2, 'bob');
@@ -132,7 +136,7 @@ public abstract class IntegrationTest(PostgreSqlFixture fixture)
             b.MaxPoolSize = maxPoolSize;
             b.Timeout = 5;
             b.ApplicationName = "VelQuery.It." + poolTag + "." + Guid.NewGuid().ToString("N")[..8];
-        }));
+        }), new VelQueryOptions { AllowDynamicFallback = true });
 
     protected async Task<string> CreateTableAsync(string columns)
     {

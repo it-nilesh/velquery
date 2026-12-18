@@ -44,7 +44,7 @@ public static class VelQueryErrors
         {
             ProviderErrorKind.Timeout => new VelQueryTimeoutException(queryId, exception),
             ProviderErrorKind.Cancelled => new OperationCanceledException($"Query '{queryId}' was cancelled by the provider.", exception),
-            _ when classifier.IsProviderException(exception) => new VelQueryProviderException(queryId, exception),
+            _ when classifier.IsProviderException(exception) => new VelQueryProviderException(queryId, exception, classifier.IsTransient(exception)),
             _ => Rethrow(exception),
         };
     }

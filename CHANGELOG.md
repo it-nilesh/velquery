@@ -6,6 +6,34 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: minor versi
 ## [Unreleased] — 0.1.0-alpha
 
 ### Added
+- **Production readiness for `VelQuery.SqlServer` and `VelQuery.PostgreSQL`**: production guides
+  ([SQL Server](docs/providers/sqlserver.md), [PostgreSQL](docs/providers/postgresql.md)) covering connection settings,
+  authentication and TLS, timeouts, transactions, error handling and retries, hosting, bulk loads, AOT and known limits.
+- `VelQueryProviderException.IsTransient`: the provider's own transient classification (deadlock victim, serialization
+  failure, dropped or killed connections, Azure SQL failover and throttling) for caller-owned retry policies. VelQuery
+  still never retries. New default interface member `IVelQueryErrorClassifier.IsTransient` (false by default).
+- SQL Server: `VelQuerySqlServer.CreateDataSource(connectionString, configureConnection)` configures each connection
+  before it opens (Entra ID `AccessTokenCallback`, `SqlCredential`, retry logic provider), and
+  `CreateDataSource(DbDataSource)` for an application-owned data source.
+- Dependency injection for both providers: factory registrations (`AddVelQuerySqlServer(sp => ...)`,
+  `AddVelQueryPostgreSql(sp => ...)`, for example to share a container-owned `NpgsqlDataSource`) and keyed
+  registrations for several databases (`AddKeyedVelQuerySqlServer`, `AddKeyedVelQueryPostgreSql`).
+- **snake_case columns map to PascalCase members**: column and member names now match ignoring case *and
+  underscores* (`created_at` → `CreatedAt`) in generated mappers, the reflection fallback and build-time schema checks
+  (new `VelQuery.Mapping.ColumnNames`; ADR-0004 amended). Two columns naming one member (`created_at` and `createdat`)
+  are rejected as ambiguous (VQ1028 at build time, `VelQueryMappingException` at runtime). Generated mapper source
+  changes accordingly; regenerate by rebuilding.
+- PostgreSQL integration suite grown from 34 to 74 tests to parity with SQL Server (PRD §18/§18.1): arrays, more types,
+  timestamp rules, streaming faults, cancellation at every stage, timeout precedence, isolation levels, serialization
+  failures, deadlocks, terminated backends, pool exhaustion, value-leak canaries, concurrency and DI. SQL Server suite
+  grown from 134 to 145 (deadlocks, killed sessions, pool exhaustion, encryption, per-connection configuration,
+  concurrency, DI).
+- Packaging: repository/project URLs and release notes in package metadata, package validation at pack time, and
+  `tests/PackageConsumer`, which CI builds from the packed packages to prove a provider package alone brings the
+  runtime, generator, analyzers and dialect.
+- Release workflow (`.github/workflows/release.yml`): on a `v*` tag, reruns the full test matrix, packs Abstractions,
+  Core, SqlServer and PostgreSQL, attests build provenance, and publishes with NuGet trusted publishing behind a
+  manual approval. Process: [docs/releasing.md](docs/releasing.md).
 - Apache License 2.0 (`LICENSE`) and `NOTICE`; packages ship the NOTICE file.
 - **Schema-checked SQL** (ADR-0006): the build checks `[VelQuerySql]` contracts against an offline schema snapshot
   (`*.vqschema.json`, format `velquery.schema.v1`) for unknown tables and columns (VQ1005), missing or duplicate result
@@ -48,6 +76,11 @@ versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: minor versi
   as the inner exception).
 
 ### Fixed
+- SDK pinned to 10.0.405 (runtime 10.0.16): the Native AOT compiler pack of 10.0.201 (ILCompiler 10.0.5) has a
+  high-severity advisory (GHSA-p3jp-9v83-76w9, fixed in 10.0.14) that failed every restore with warnings as errors.
+- The reflection fallback mapper reports a value the driver cannot read as the requested type (for example a
+  PostgreSQL array with NULL elements) as `VelQueryMappingException` naming the column, instead of a bare
+  `InvalidCastException`.
 - T-SQL batches that `DECLARE` local variables no longer report them as undeclared parameters (VQ1001).
 - PostgreSQL `INSERT ... OVERRIDING SYSTEM VALUE` no longer reports writes to identity columns (VQ1030).
 - Schema checks (code review): `SELECT *` over `JOIN ... USING`/`NATURAL JOIN` no longer reports the shared column

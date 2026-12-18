@@ -664,7 +664,7 @@ internal sealed class SchemaChecker
         var unnamed = outputs.Any(o => o.Name is null || o.Broken);
         foreach (var member in _input.Members)
         {
-            var matches = outputs.Where(o => o.Name is not null && string.Equals(o.Name, member.Column, StringComparison.OrdinalIgnoreCase)).ToList();
+            var matches = outputs.Where(o => o.Name is not null && Analysis.ColumnNameRule.Matches(o.Name, member.Column)).ToList();
             var display = ShortName(_input.RowType) + "." + member.Member;
             if (matches.Count == 0)
             {

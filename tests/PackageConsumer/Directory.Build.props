@@ -1,0 +1,4 @@
+<Project>
+  <!-- Deliberately isolated from the repository's Directory.Build.props: this project must see VelQuery exactly as a
+       NuGet consumer does (PRD §18 "Package compatibility"), so it takes no in-repo settings or project references. -->
+</Project>

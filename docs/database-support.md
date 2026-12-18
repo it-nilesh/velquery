@@ -4,7 +4,7 @@ The single list of databases VelQuery supports or plans to support, by database 
 [PRD amendment v1.1](prd/VelQuery_PRD_v1.1_Amendment.md) and [ADR-0015](architecture/adr/ADR-0015-multi-database-support-strategy.md).
 Per-feature verification details for implemented providers live in [provider-compatibility.md](provider-compatibility.md).
 
-Last updated: 2026-10-20.
+Last updated: 2026-12-18.
 
 ## Status tiers
 
@@ -17,14 +17,14 @@ Last updated: 2026-10-20.
 | **By demand** | Considered only if design partners need it |
 | **Not planned** | Out of scope for now |
 
-No database is **Verified** yet: CI does not exist yet (phase 1 work item).
+No database is **Verified** yet: CI is configured (`.github/workflows/ci.yml`) but has no green run recorded. SQL Server and PostgreSQL move to Verified with the first green run.
 
 ## Relational and SQL-speaking engines (phase 1 — current architecture)
 
 | Type | Database | Status | Package | Candidate driver | Notes |
 |---|---|---|---|---|---|
-| Relational | **SQL Server** 2019/2022, Azure SQL | **Preview** | `VelQuery.SqlServer` | Microsoft.Data.SqlClient | 125 integration tests pass locally (on Azure SQL Edge, ARM64). Bulk: SqlBulkCopy. Needs CI on SQL Server 2022 x64 and Entra ID auth |
-| Relational | **PostgreSQL** 17 | **Preview** | `VelQuery.PostgreSQL` | Npgsql | 31 integration tests pass locally on PostgreSQL 17. Bulk: binary COPY |
+| Relational | **SQL Server** 2019/2022, Azure SQL | **Preview → Verified on first green CI run** | `VelQuery.SqlServer` | Microsoft.Data.SqlClient | 145 integration tests pass locally (Azure SQL Edge, ARM64), including transient classification, killed sessions, concurrency and DI; CI runs them on SQL Server 2022 x64. Bulk: SqlBulkCopy. Entra ID auth not yet verified. [Production guide](providers/sqlserver.md) |
+| Relational | **PostgreSQL** 17 | **Preview → Verified on first green CI run** | `VelQuery.PostgreSQL` | Npgsql | 74 integration tests pass locally on PostgreSQL 17 (full PRD §18 parity set: arrays, streaming faults, transient classification, terminated backends, concurrency, DI). Bulk: binary COPY. [Production guide](providers/postgresql.md) |
 | Relational | **MySQL** 8.4 / **MariaDB** 11.8 | **Preview** | `VelQuery.MySql` | MySqlConnector 2.6.2 | 58 integration tests pass locally on `mysql:8.4` and `mariadb:11` (ARM64). Bulk: `MySqlBulkCopy` (LOAD DATA LOCAL; needs `AllowLoadLocalInfile` + `local_infile=ON`), all-or-nothing with skipped-row/warning detection. MySQL-aware build-time SQL scanning |
 | Relational / embedded | **SQLite** 3.53 | **Preview** | `VelQuery.Sqlite` | Microsoft.Data.Sqlite 10.0.13 | 70 integration tests pass locally (no Docker). Bulk: one transaction + prepared INSERT (~1.4M rows/s). NativeConversions for TEXT dates/decimals/Guids; cancellation interrupts running statements (`sqlite3_interrupt`) |
 | Relational | Oracle | Planned (phase 1, later) | `VelQuery.Oracle` | Oracle.ManagedDataAccess.Core | `:name` placeholders; array binding for bulk |

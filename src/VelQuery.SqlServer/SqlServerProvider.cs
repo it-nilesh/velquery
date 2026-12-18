@@ -18,6 +18,9 @@ public sealed class SqlServerProvider : IVelQueryProvider
 
     private const int TimeoutExpiredNumber = -2;
 
+    // Severity 20-25 errors terminate the connection; the operation can only succeed on a new one.
+    private const byte FatalSeverity = 20;
+
     /// <summary>Shared instance.</summary>
     public static SqlServerProvider Instance { get; } = new();
 
@@ -94,4 +97,40 @@ public sealed class SqlServerProvider : IVelQueryProvider
     /// <inheritdoc />
     public ProviderErrorKind Classify(Exception exception)
         => exception is SqlException { Number: TimeoutExpiredNumber } ? ProviderErrorKind.Timeout : ProviderErrorKind.Other;
+
+    /// <summary>
+    /// True when any error in the <see cref="SqlException"/> has a number that SQL Server or Azure SQL documents as
+    /// transient (deadlock victim, lock request timeout, broken or refused connections, database unavailable, failover,
+    /// throttling and resource limits), or the connection was closed by a fatal error (severity 20 and above, which
+    /// includes a session killed by an administrator). Constraint, syntax and permission errors are never transient.
+    /// </summary>
+    public bool IsTransient(Exception exception)
+    {
+        if (exception is not SqlException sql)
+        {
+            return false;
+        }
+
+        foreach (SqlError error in sql.Errors)
+        {
+            if (error.Class >= FatalSeverity || IsTransientNumber(error.Number))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsTransientNumber(int number) => number switch
+    {
+        // Command timeout; deadlock victim; lock request timeout; lock resources exhausted.
+        TimeoutExpiredNumber or 1205 or 1222 or 1204 => true,
+        // Connection-level: transport errors, broken or refused connections, login during recovery or failover.
+        20 or 64 or 121 or 233 or 997 or 4060 or 4221 or 10053 or 10054 or 10060 or 10928 or 10929 or 10936 or 11001 => true,
+        // Azure SQL: database unavailable, service busy, failover in progress, resource governance and throttling.
+        40143 or 40197 or 40501 or 40540 or 40613 or 41301 or 41302 or 41305 or 41325 or 41839 or 42108 or 42109
+            or 49918 or 49919 or 49920 => true,
+        _ => false,
+    };
 }

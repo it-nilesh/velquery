@@ -56,27 +56,27 @@ namespace VelQuery.Generated
                 for (var i = 0; i < reader.FieldCount; i++)
                 {
                     var name = reader.GetName(i);
-                    if (string.Equals(name, "order_id", global::System.StringComparison.OrdinalIgnoreCase))
+                    if (global::VelQuery.Mapping.ColumnNames.Matches(name, "order_id"))
                     {
                         o0 = Match(o0, i, "order_id", typeof(long));
                     }
-                    else if (string.Equals(name, "Customer", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Customer"))
                     {
                         o1 = Match(o1, i, "Customer", typeof(string));
                     }
-                    else if (string.Equals(name, "Total", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Total"))
                     {
                         o2 = Match(o2, i, "Total", typeof(decimal));
                     }
-                    else if (string.Equals(name, "Status", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Status"))
                     {
                         o3 = Match(o3, i, "Status", typeof(global::Sample.Orders.OrderStatus));
                     }
-                    else if (string.Equals(name, "CreatedAt", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "CreatedAt"))
                     {
                         o4 = Match(o4, i, "CreatedAt", typeof(global::System.DateTimeOffset));
                     }
-                    else if (string.Equals(name, "Region", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Region"))
                     {
                         o5 = Match(o5, i, "Region", typeof(string));
                     }

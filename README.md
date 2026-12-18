@@ -20,6 +20,16 @@ strict runtime semantics and native bulk ingestion. Not an ORM.
 - **Fast without reflection.** Generated binders and mappers, sequential column reads, pooled buffers.
 - **Native bulk paths.** `SqlBulkCopy` for SQL Server and binary `COPY` for PostgreSQL, all-or-nothing by default.
 
+## Install
+
+```bash
+dotnet add package VelQuery.SqlServer    # SQL Server / Azure SQL
+dotnet add package VelQuery.PostgreSQL   # PostgreSQL
+```
+
+A provider package is all you need: it brings the runtime, the source generator, the analyzers and the provider's SQL
+dialect. Production setup: [SQL Server guide](docs/providers/sqlserver.md), [PostgreSQL guide](docs/providers/postgresql.md).
+
 ## Quick look
 
 ```csharp
@@ -120,6 +130,7 @@ dotnet test --solution VelQuery.slnx     # integration tests need Docker (SQL Se
 - Requirements: [PRD v1.0](docs/prd/VelQuery_PRD_v1.0.md) and [amendment v1.1 (multi-database)](docs/prd/VelQuery_PRD_v1.1_Amendment.md)
 - Decisions: [architecture decision records](docs/architecture/adr/README.md)
 - Databases: [support tiers and roadmap](docs/database-support.md), [provider compatibility](docs/provider-compatibility.md)
+- Production guides: [SQL Server](docs/providers/sqlserver.md), [PostgreSQL](docs/providers/postgresql.md); releasing: [docs/releasing.md](docs/releasing.md)
 - Compiler diagnostics: [VQ1xxx reference](docs/diagnostics.md); [schema-checked SQL and the `velquery` tool](docs/schema-snapshots.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) and conventions in [AGENTS.md](AGENTS.md)
 - Security: [SECURITY.md](SECURITY.md); changes: [CHANGELOG.md](CHANGELOG.md)
