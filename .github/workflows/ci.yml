@@ -40,6 +40,26 @@ jobs:
       - name: Test (unit, generators, analyzers, SQL Server, PostgreSQL, MySQL, SQLite, MongoDB)
         # A TRX file per test project names every failed test with its message and stack trace.
         run: dotnet test --solution VelQuery.slnx -c Release --no-build --report-xunit-trx --results-directory artifacts/test-results
+      - name: Report failed tests as annotations
+        # Annotations are readable without opening the job log or downloading the TRX artifact.
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          failed = 0
+          for path in glob.glob("artifacts/test-results/**/*.trx", recursive=True):
+              for result in ET.parse(path).getroot().iterfind(".//t:UnitTestResult", ns):
+                  if result.get("outcome") != "Failed":
+                      continue
+                  failed += 1
+                  if failed > 40:
+                      continue
+                  message = result.findtext(".//t:ErrorInfo/t:Message", "", ns).strip().splitlines()
+                  first = message[0][:300] if message else "(no message)"
+                  print(f"::error title={result.get('testName')[:200]}::{first}")
+          print(f"::notice::{failed} failed test(s) in TRX results")
+          PY
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,13 +105,33 @@ jobs:
         run: |
           docker run -d --name pg -e POSTGRES_PASSWORD=aot -p 5432:5432 postgres:17-alpine
           docker run -d --name my -e MYSQL_ROOT_PASSWORD=aot -e MYSQL_DATABASE=aot -p 3306:3306 mysql:8.4
-          for i in $(seq 1 60); do
-            docker exec pg pg_isready -U postgres >/dev/null 2>&1 && docker exec my mysqladmin ping -uroot -paot --silent >/dev/null 2>&1 && break
+          # Both images first run a temporary server during initialization that listens on the local socket only, so
+          # readiness is checked over TCP; a socket ping can succeed before the real server accepts connections.
+          for i in $(seq 1 90); do
+            docker exec pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 \
+              && docker exec my mysqladmin ping -h 127.0.0.1 --protocol=tcp -uroot -paot --silent >/dev/null 2>&1 \
+              && { echo "databases ready after $((i * 2)) s"; exit 0; }
             sleep 2
           done
+          echo "::error::PostgreSQL or MySQL did not accept TCP connections within 180 s"
+          docker logs pg 2>&1 | tail -20; docker logs my 2>&1 | tail -20
+          exit 1
       - name: Run smoke (SQLite everywhere; PostgreSQL and MySQL on Linux)
         shell: bash
         env:
           VELQUERY_SMOKE_POSTGRES: ${{ matrix.databases && 'Host=localhost;Username=postgres;Password=aot;Database=postgres' || '' }}
           VELQUERY_SMOKE_MYSQL: ${{ matrix.databases && 'Server=localhost;User ID=root;Password=aot;Database=aot' || '' }}
-        run: ./aot/${{ matrix.exe }}
+        # Failures are raised as ::error annotations, which are readable without opening the job log.
+        run: |
+          exe="./aot/${{ matrix.exe }}"
+          if [ ! -f "$exe" ]; then
+            echo "::error::Native executable $exe was not produced. aot/ contains: $(ls aot 2>&1 | tr '\n' ' ')"
+            exit 1
+          fi
+          set +e
+          "$exe" 2>&1 | tee smoke.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "::error::Native AOT smoke exited with $code: $(grep -v '^PASS' smoke.log | tail -5 | tr '\n' ' ' | cut -c1-900)"
+          fi
+          exit "$code"
