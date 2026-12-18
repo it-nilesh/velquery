@@ -27,6 +27,7 @@ The requirements baseline is [docs/prd/VelQuery_PRD_v1.0.md](docs/prd/VelQuery_P
 | `src/VelQuery.Generators/Schema` | Schema snapshot checks: query shape recognizer, snapshot reader, matcher (ADR-0006) |
 | `src/VelQuery.Cli` | `velquery` dotnet tool: `schema snapshot` / `schema diff` (catalog reads only) |
 | `tests/` | Unit, golden, analyzer, CLI (schema end-to-end on all four SQL engines), and SQL Server / PostgreSQL / MySQL / SQLite / MongoDB integration tests (xUnit v3) |
+| `tests/PackageConsumer` | Builds against the packed `.nupkg`s (not in the solution, isolated `Directory.*.props`); proves a provider package alone brings runtime, generator, analyzers and dialect |
 | `benchmarks/` | BenchmarkDotNet suites comparing raw ADO.NET, Dapper, Dapper.AOT and VelQuery |
 
 ## Build and test
@@ -41,7 +42,7 @@ dotnet test --solution VelQuery.slnx --report-xunit-trx --results-directory arti
   follow the SDK version, so a different SDK breaks `--locked-mode` restore. To move to a new SDK, change `global.json`
   and run `dotnet restore VelQuery.slnx --force-evaluate` in the same commit. Package versions live only in `Directory.Packages.props`; never put
   `Version=` on a `PackageReference`. Lock files are enabled: run `dotnet restore --force-evaluate` after changing packages.
-- Every new project must be added to `VelQuery.slnx`.
+- Every new project must be added to `VelQuery.slnx` (exception: `tests/PackageConsumer`, which must consume packages).
 
 ## Code conventions
 

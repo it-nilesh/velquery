@@ -124,7 +124,7 @@ internal static class RowMapperEmitter
         for (var i = 0; i < members.Count; i++)
         {
             var member = members[i];
-            writer.Open($"{(i == 0 ? "if" : "else if")} (string.Equals(name, {ContractEmitter.Literal(member.Column)}, global::System.StringComparison.OrdinalIgnoreCase))");
+            writer.Open($"{(i == 0 ? "if" : "else if")} (global::VelQuery.Mapping.ColumnNames.Matches(name, {ContractEmitter.Literal(member.Column)}))");
             writer.Line($"o{i} = Match(o{i}, i, {ContractEmitter.Literal(member.Column)}, typeof({member.ValueType}));");
             writer.Close();
         }

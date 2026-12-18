@@ -20,6 +20,14 @@
   <PropertyGroup>
     <PackageTags>sql;database;query;dapper-alternative;source-generator;aot;sqlserver;postgresql;mysql;sqlite;mongodb</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/it-nilesh/velquery</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/it-nilesh/velquery.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReleaseNotes>https://github.com/it-nilesh/velquery/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <!-- Checks package shape and compatibility at pack time; after the first release set
+         PackageValidationBaselineVersion so pack fails on unintended breaking changes (VQ-NFR-012). -->
+    <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

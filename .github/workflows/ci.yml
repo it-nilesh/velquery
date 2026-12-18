@@ -49,6 +49,13 @@ jobs:
           if-no-files-found: warn
       - name: Pack
         run: dotnet pack VelQuery.slnx -c Release --no-build -o artifacts/packages
+      - name: Package consumer (install from the packed packages, build from scratch)
+        # A fresh packages folder so a cached package of the same version cannot hide a broken one.
+        run: |
+          dotnet build tests/PackageConsumer -c Release \
+            -p:RestoreAdditionalProjectSources=${{ github.workspace }}/artifacts/packages \
+            -p:RestorePackagesPath=${{ runner.temp }}/consumer-packages
+          dotnet run --project tests/PackageConsumer -c Release --no-build
       - uses: actions/upload-artifact@v4
         with:
           name: packages

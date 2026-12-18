@@ -54,7 +54,19 @@ public sealed class VelQueryTransactionException(string? queryId, string message
 /// Raised when the database provider fails. The original provider exception is preserved as
 /// <see cref="Exception.InnerException"/>; its message is not copied because provider messages can echo data.
 /// </summary>
-public sealed class VelQueryProviderException(string? queryId, Exception innerException)
+/// <param name="queryId">The stable query identity.</param>
+/// <param name="innerException">The provider exception.</param>
+/// <param name="isTransient">Whether the provider reports the failure as transient (see <see cref="IsTransient"/>).</param>
+public sealed class VelQueryProviderException(string? queryId, Exception innerException, bool isTransient = false)
     : VelQueryException(VelQueryErrorCategory.Provider, queryId,
         Describe(queryId, $"the database provider reported an error ({innerException.GetType().Name}). See InnerException for details."),
-        innerException);
+        innerException)
+{
+    /// <summary>
+    /// True when the provider reports the failure as transient, so the same operation may succeed if tried again
+    /// (deadlock victim, serialization failure, dropped connection, failover). VelQuery never retries; a caller-owned
+    /// retry policy must also know the operation is idempotent, because a write may have committed before the failure
+    /// was reported (PRD §13.1).
+    /// </summary>
+    public bool IsTransient { get; } = isTransient;
+}

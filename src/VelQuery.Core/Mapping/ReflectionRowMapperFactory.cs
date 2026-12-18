@@ -21,7 +21,7 @@ public static class ReflectionRowMapperFactory
 /// Opt-in compatibility mapper (VelQueryOptions.AllowDynamicFallback) using reflection over annotated public
 /// constructors and properties. It invokes members but never emits code. Rules mirror the generated mapper:
 /// <list type="bullet">
-/// <item>Column names match members via <see cref="ColumnAttribute"/> or the member name, case-insensitively.</item>
+/// <item>Column names match members via <see cref="ColumnAttribute"/> or the member name, ignoring case and underscores (<see cref="ColumnNames"/>).</item>
 /// <item>A public parameterless constructor plus settable properties is preferred; otherwise the single widest public
 /// constructor is used (records) and every one of its parameters must match a column. Ties are rejected.</item>
 /// <item>Constructor parameters and <c>required</c> properties must be present; extra columns are ignored.</item>
@@ -43,8 +43,9 @@ internal sealed class ReflectionRowMapperFactory<[DynamicallyAccessedMembers(Ref
             return ScalarRowMapperFactory<T>.Instance.Create(reader, context);
         }
 
-        var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var duplicates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Same name rule as generated mappers: case and underscores are ignored (ColumnNames, ADR-0004).
+        var columns = new Dictionary<string, int>(ColumnNames.Comparer);
+        var duplicates = new HashSet<string>(ColumnNames.Comparer);
         for (var i = 0; i < reader.FieldCount; i++)
         {
             var name = reader.GetName(i);
@@ -166,7 +167,18 @@ internal sealed class ReflectionRowMapperFactory<[DynamicallyAccessedMembers(Ref
 
         private object? Read(DbDataReader reader, int ordinal, MemberPlan member)
         {
-            var value = reader.GetValue(ordinal);
+            object value;
+            try
+            {
+                value = reader.GetValue(ordinal);
+            }
+            catch (InvalidCastException ex)
+            {
+                // Some driver values cannot be boxed at all, for example an Npgsql array with NULL elements read as
+                // int[]. Report it as a mapping failure for this column instead of an unexplained driver cast error.
+                throw VelQueryMappingException.Unconvertible(context.QueryId, member.Column, reader.GetFieldType(ordinal), member.Type, ex);
+            }
+
             if (value is DBNull && !member.Nullable && context.StrictNulls)
             {
                 throw VelQueryMappingException.NullToNonNullable(context.QueryId, member.Column, member.Type);

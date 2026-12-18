@@ -17,4 +17,12 @@ public interface IVelQueryErrorClassifier
     /// <see cref="VelQueryProviderException"/>. Other exceptions (for example from caller code) pass through unchanged.
     /// </summary>
     bool IsProviderException(Exception exception);
+
+    /// <summary>
+    /// True when the driver reports <paramref name="exception"/> as transient: the same operation may succeed if the
+    /// caller tries again (for example a deadlock victim, a serialization failure, a dropped connection or a database
+    /// that is failing over). VelQuery itself never retries (PRD §13.1); this only informs the caller's resilience
+    /// policy, which must also know whether the operation is idempotent. The default is false.
+    /// </summary>
+    bool IsTransient(Exception exception) => false;
 }
