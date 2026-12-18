@@ -71,6 +71,8 @@ public static class Program
             }
         }
 
+        // Pooled SQLite connections keep the file open, and Windows refuses to delete an open file.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         File.Delete(sqliteFile);
         return failures == 0 ? 0 : 1;
     }
