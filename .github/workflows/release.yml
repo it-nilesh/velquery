@@ -53,7 +53,7 @@ jobs:
       - name: Restore (locked)
         run: dotnet restore VelQuery.slnx --locked-mode
       - name: Build (warnings are errors)
-        run: dotnet build VelQuery.slnx -c Release --no-restore -p:Version=${{ steps.version.outputs.version }} -p:ContinuousIntegrationBuild=true
+        run: dotnet build VelQuery.slnx -c Release --no-restore -p:Version=${{ steps.version.outputs.version }}
       - name: Vulnerable packages
         run: |
           dotnet list VelQuery.slnx package --vulnerable --include-transitive | tee vulnerable.txt

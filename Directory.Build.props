@@ -52,6 +52,9 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(_VelQueryProjectPath.Contains(`/tests/`))' == 'true' Or '$(_VelQueryProjectPath.Contains(`/benchmarks/`))' == 'true' Or '$(_VelQueryProjectPath.Contains(`/samples/`))' == 'true'">
     <IsPackable>false</IsPackable>
+    <!-- CI path mapping (/_/) is for shipped packages; golden tests find their expected files through
+         [CallerFilePath], which must stay a real path. -->
+    <ContinuousIntegrationBuild>false</ContinuousIntegrationBuild>
     <!-- Tests, benchmarks and samples are not library code: no ConfigureAwait or doc-comment requirements. -->
     <NoWarn>$(NoWarn);CA2007;CA1707;CA1515;CA1812;CA1822;CA1861;CA2000;CS1591</NoWarn>
   </PropertyGroup>
