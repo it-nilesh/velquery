@@ -150,7 +150,7 @@ internal static class RowPlanBuilder
         {
             for (var j = 0; j < i; j++)
             {
-                if (string.Equals(members[i].Column, members[j].Column, StringComparison.OrdinalIgnoreCase))
+                if (ColumnNameRule.Matches(members[i].Column, members[j].Column))
                 {
                     diagnostics.Add(DiagnosticInfo.Create(Descriptors.AmbiguousMapping, location, display, origins[j], origins[i], members[i].Column));
                     ambiguous = true;

@@ -77,6 +77,7 @@ public sealed class SchemaSnapshotTests
         public sealed record Product(int Id, string Name, decimal Price);
         public sealed record AuditRow(long Id, string? Note);
         public sealed record Stocked(int Id, string Name, decimal Price, int Qty);
+        public sealed record ProductStamp(int Id, System.DateTimeOffset CreatedAt);
 
         """;
 
@@ -187,6 +188,14 @@ public sealed class SchemaSnapshotTests
         => SqlServer(
             "public sealed record Bad(long Id, int Name, string? Email);\n"
             + Contract("{|VQ1027:\"SELECT Id, Name, Email FROM Users\"|}", "Task<IReadOnlyList<Bad>>"));
+
+    [Fact]
+    public void Snake_case_columns_match_members_ignoring_underscores()
+        => Postgres(Contract("\"SELECT id, created_at FROM products\"", "Task<IReadOnlyList<ProductStamp>>"));
+
+    [Fact]
+    public void VQ1028_two_spellings_of_one_member_are_ambiguous()
+        => Postgres(Contract("{|VQ1028:\"SELECT id, created_at, created_at AS createdat FROM products\"|}", "Task<IReadOnlyList<ProductStamp>>"));
 
     [Fact]
     public void VQ1028_duplicate_column_from_a_join()

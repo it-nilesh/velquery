@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds against the packed VelQuery packages, not project references, and is therefore not in VelQuery.slnx.
+    CI: dotnet build tests/PackageConsumer -p:VelQueryVersion=<version> -p:RestoreAdditionalProjectSources=<packages dir>
+    It proves that installing only a provider package brings the runtime, the source generator, the analyzers and the
+    provider's SQL dialect default.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The repository .editorconfig still applies; ConfigureAwait is a library rule, not an app rule. -->
+    <NoWarn>$(NoWarn);CA2007</NoWarn>
+    <VelQueryVersion Condition="'$(VelQueryVersion)' == ''">0.1.0-alpha</VelQueryVersion>
+    <!-- Two providers in one project: pick the dialect explicitly, as a consumer would. -->
+    <VelQuerySqlDialect>generic</VelQuerySqlDialect>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="VelQuery.SqlServer" Version="$(VelQueryVersion)" />
+    <PackageReference Include="VelQuery.PostgreSQL" Version="$(VelQueryVersion)" />
+  </ItemGroup>
+</Project>

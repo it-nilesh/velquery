@@ -85,4 +85,11 @@ public sealed class PostgreSqlProvider : IVelQueryProvider
         PostgresException { SqlState: QueryCanceledSqlState } => ProviderErrorKind.Timeout,
         _ => ProviderErrorKind.Other,
     };
+
+    /// <summary>
+    /// Uses Npgsql's own <see cref="NpgsqlException.IsTransient"/>: I/O and connection failures, timeouts, and server
+    /// errors such as serialization failure (40001), deadlock (40P01), insufficient resources (53xxx), lock not
+    /// available (55P03) and database starting up or shutting down (57P0x).
+    /// </summary>
+    public bool IsTransient(Exception exception) => exception is NpgsqlException { IsTransient: true };
 }

@@ -25,9 +25,11 @@ release"); this prevents stale ordinals when different SQL feeds the same type.
 **Scalar targets.** Primitives, enums, `string`, `decimal`, `Guid`, `DateTime`, `DateTimeOffset`, `TimeSpan`,
 `DateOnly`, `TimeOnly`, `byte[]` and their nullable forms map from the first column (`ScalarRowMapperFactory`).
 
-**Column-to-member matching.** Case-insensitive ordinal comparison (`StringComparer.OrdinalIgnoreCase`) of the result
-column name against `[Column("name")]` (`System.ComponentModel.DataAnnotations.Schema`) or the member name. No naming
-convention translation (no snake_case). Constructor parameters are matched to properties of the same name so that a
+**Column-to-member matching.** The result column name is compared with `[Column("name")]`
+(`System.ComponentModel.DataAnnotations.Schema`) or the member name, **ignoring case and underscores**
+(`VelQuery.Mapping.ColumnNames`; amended 2026-12-18): `created_at`, `CreatedAt` and `CREATEDAT` name the same member.
+The rule is fixed rather than an option so that generated mappers, the reflection fallback and the build-time schema
+checks (VQ1025/VQ1028) always agree; the generator carries an identical copy (`ColumnNameRule`). Constructor parameters are matched to properties of the same name so that a
 `[Column]` on the property applies; positional records need `[property: Column("...")]`.
 
 **Construction.** A public parameterless constructor plus public settable (including `init`) properties is preferred.
@@ -36,7 +38,7 @@ present in the result. Properties already bound through the constructor are not 
 
 **Presence rules.** Constructor parameters and `required` members must be present
 (`VelQueryMappingException.MissingColumn`); other settable members are optional; **extra columns are ignored**. If
-two result columns match the same member (case-insensitively), mapping fails as ambiguous (VQ-FR-015) — duplicate
+two result columns match the same member (under the rule above, e.g. `customer_name` and `customername`), mapping fails as ambiguous (VQ-FR-015) — duplicate
 columns that match no member are ignored.
 
 **NULL handling (strict by default, D-06).** A database NULL into a non-nullable value type, or into a reference type
@@ -91,6 +93,11 @@ readers keep `CommandBehavior.Default` because each result set may use a differe
 
 - **Exact-case matching only.** Safer against ambiguity but hostile to SQL Server's case-insensitive identifiers.
   Rejected; ambiguity is detected instead.
+- **Opt-in snake_case translation (`VelQueryOptions`, Dapper's `MatchNamesWithUnderscores`).** Considered when the
+  amendment was made (2026-12-18). Rejected: a runtime option is invisible to build-time schema checks, which would then
+  report false VQ1025 errors for `created_at` → `CreatedAt`. Ignoring underscores always only turns former
+  missing-column errors into matches; the new ambiguity case (two spellings of one name in one result) is rejected
+  explicitly, at build time with a snapshot and at runtime.
 - **Fail on extra columns.** Catches `SELECT *` overfetching but breaks additive schema changes. Rejected; analyzer
   VQ1005 and schema snapshots are the place for overfetch warnings.
 - **Dapper-style permissive conversion (`Convert.ChangeType`, string parsing).** Culture- and precision-sensitive,

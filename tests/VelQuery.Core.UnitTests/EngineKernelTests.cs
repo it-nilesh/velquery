@@ -20,11 +20,22 @@ public sealed class EngineKernelTests
 
     private sealed class DriverTimeout() : Exception("driver timeout");
 
+    private sealed class DriverDeadlock() : Exception("deadlock victim");
+
     private sealed class Classifier : IVelQueryErrorClassifier
     {
         public ProviderErrorKind Classify(Exception exception) => exception is DriverTimeout ? ProviderErrorKind.Timeout : ProviderErrorKind.Other;
 
-        public bool IsProviderException(Exception exception) => exception is DriverException or DriverTimeout;
+        public bool IsProviderException(Exception exception) => exception is DriverException or DriverTimeout or DriverDeadlock;
+
+        public bool IsTransient(Exception exception) => exception is DriverDeadlock;
+    }
+
+    private sealed class DefaultClassifier : IVelQueryErrorClassifier
+    {
+        public ProviderErrorKind Classify(Exception exception) => ProviderErrorKind.Other;
+
+        public bool IsProviderException(Exception exception) => true;
     }
 
     private static readonly Classifier s_classifier = new();
@@ -51,6 +62,26 @@ public sealed class EngineKernelTests
 
         var timeout = Assert.IsType<VelQueryTimeoutException>(TranslateCaught(new DriverTimeout(), CancellationToken.None));
         Assert.IsType<DriverTimeout>(timeout.InnerException);
+    }
+
+    [Fact]
+    public void Provider_errors_carry_the_classifiers_transient_flag_and_default_to_not_transient()
+    {
+        Assert.True(Assert.IsType<VelQueryProviderException>(TranslateCaught(new DriverDeadlock(), CancellationToken.None)).IsTransient);
+        Assert.False(Assert.IsType<VelQueryProviderException>(TranslateCaught(new DriverException("constraint"), CancellationToken.None)).IsTransient);
+
+        // A classifier that does not implement IsTransient keeps the conservative default.
+        Exception translated;
+        try
+        {
+            throw VelQueryErrors.Translate(new DriverDeadlock(), "q.id", new DefaultClassifier(), CancellationToken.None);
+        }
+        catch (Exception thrown)
+        {
+            translated = thrown;
+        }
+
+        Assert.False(Assert.IsType<VelQueryProviderException>(translated).IsTransient);
     }
 
     [Fact]

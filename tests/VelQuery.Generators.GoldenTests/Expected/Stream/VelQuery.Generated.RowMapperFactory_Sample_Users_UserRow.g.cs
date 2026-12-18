@@ -50,19 +50,19 @@ namespace VelQuery.Generated
                 for (var i = 0; i < reader.FieldCount; i++)
                 {
                     var name = reader.GetName(i);
-                    if (string.Equals(name, "Id", global::System.StringComparison.OrdinalIgnoreCase))
+                    if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Id"))
                     {
                         o0 = Match(o0, i, "Id", typeof(long));
                     }
-                    else if (string.Equals(name, "Name", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Name"))
                     {
                         o1 = Match(o1, i, "Name", typeof(string));
                     }
-                    else if (string.Equals(name, "Email", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "Email"))
                     {
                         o2 = Match(o2, i, "Email", typeof(string));
                     }
-                    else if (string.Equals(name, "State", global::System.StringComparison.OrdinalIgnoreCase))
+                    else if (global::VelQuery.Mapping.ColumnNames.Matches(name, "State"))
                     {
                         o3 = Match(o3, i, "State", typeof(global::Sample.Users.UserState));
                     }
